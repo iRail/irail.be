@@ -31,7 +31,7 @@ local files. The `dist/` build output is ignored by Git.
 
 ## Planner beta
 
-`/beta/` is a self-contained replacement frontend using **@irail/planner 0.1.3
+`/beta/` is a self-contained replacement frontend using **@irail/planner 0.3.0
 from npm** in Web Workers. Journey planning, station search, departures/arrivals
 and daily train runs use the library and the iRail CDN's Linked Connections
 timetable and NMBS/SNCB GTFS Realtime feed. The beta makes no iRail API requests.
