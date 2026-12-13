@@ -4,6 +4,7 @@ import { belgianInstant, dateAndTime, journeyKey, serviceDayInstant, stationKey 
 import { dateInputToIso, isoToDateInput } from "./date-time.js";
 import { bindDateTimeControls } from "./date-time-controls.js";
 import { createNavigation } from "./navigation.js";
+import { createStationSearch } from "./station-search.js";
 import "./styles.css";
 
 const DATA_URL = "https://irail.github.io/iRail-cdn/manifest.jsonld";
@@ -147,7 +148,8 @@ function autocomplete({ id, search, choose, emptyKey = "noMatches", loadingKey =
     const existing = new Map([...menu.querySelectorAll("[role=option]")].map(option => [option.dataset.key, option]));
     let cursor = menu.firstChild;
     matches.forEach((match, index) => {
-      const key = JSON.stringify([match.id ?? match.name, match.headsign ?? ""]);
+      const detail = match.headsign || match.matchedName || "";
+      const key = JSON.stringify([match.id ?? match.name, detail]);
       let option = existing.get(key);
       if (!option) {
         option = document.createElement("button");
@@ -155,8 +157,8 @@ function autocomplete({ id, search, choose, emptyKey = "noMatches", loadingKey =
         option.setAttribute("role", "option"); option.tabIndex = -1;
         option.id = `${id}-option-${nextOptionId++}`; option.dataset.key = key;
         option.append(document.createElement("span"));
-        if (match.headsign) {
-          const headsign = document.createElement("small"); headsign.textContent = match.headsign; option.append(headsign);
+        if (detail) {
+          const secondary = document.createElement("small"); secondary.textContent = detail; option.append(secondary);
         }
       }
       if (option.firstElementChild.textContent !== match.name) option.firstElementChild.textContent = match.name;
@@ -206,7 +208,7 @@ function autocomplete({ id, search, choose, emptyKey = "noMatches", loadingKey =
 }
 function stationPicker(id) {
   return autocomplete({ id,
-    search: query => state.planner.stations({ query, language: state.language, limit: 8 }),
+    search: query => state.stationSearch(query, state.language),
     choose: station => {
       state.selections[id] = station;
       if (id === "station-input") searchBoard();
@@ -698,6 +700,7 @@ async function init() {
   trainPicker();
   try {
     state.planner = new PlannerClient(createPlannerWorker());
+    state.stationSearch = createStationSearch(state.planner, Object.keys(messages));
     const [source] = await state.planner.request("init", { dataUrl: DATA_URL });
     if (!source) throw new Error(t("loadFailed"));
     state.source = source;
