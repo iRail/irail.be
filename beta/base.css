@@ -828,15 +828,6 @@ img {
   max-width: 880px;
 }
 
-.eyebrow {
-  margin: 0 0 .4rem;
-  color: var(--accent);
-  font-size: .82rem;
-  font-weight: 900;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
 .subject-layout {
   display: grid;
   grid-template-columns: minmax(0, .95fr) minmax(0, 1.25fr);

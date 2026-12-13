@@ -20,7 +20,7 @@ still lives separately in the root of this repository.
   departures at the time you would be there. Selecting a station or train loads
   its overview immediately.
 - **Check the network:** open **Network status** for a visual breakdown of
-  reported trips, delays and cancellations, along with feed freshness and coverage.
+  trains in the next 30 minutes, delays and cancellations, along with feed freshness.
   The page can be bookmarked at `?view=network`.
 - **Keep your place:** browser Back/Forward restores searches, overview tabs,
   expanded journey cards and scroll position. URLs can be shared or bookmarked.
@@ -43,17 +43,28 @@ keeping the interface responsive. Station search, station boards and train runs
 also come from the planner library. There are no calls to the iRail API, no API
 keys to configure, and no application server to run.
 
-The **Network status** page shows the feed time and a chart of trips with no
-reported delay, delayed trips and canceled trips. It includes only feed updates
-that match the loaded timetable; it is not a punctuality score or a count of all
-trains running now. Delayed means any positive delay at a reported stop, with
-cancellations counted separately. Missing data is shown as unavailable.
+The **Network status** page combines the Arrow timetable with real-time updates
+for a rolling 30-minute window. A train is included if it has a scheduled
+departure at any station in that window, and is counted once per source and
+service day. Scheduled times define the window so delayed departures and
+canceled trains stay in the count. Any positive delay at an included departure
+or its following arrival counts as delayed; whole-train cancellations take
+priority. Trains without a matching real-time update appear separately in gray.
+
+A dedicated worker uses the planner's public core to scan overlaid connections,
+including cancellations. It caches the source and connection pages, refreshes
+the feed, and advances the window every 30 seconds while the network page is
+visible and automatic updates are enabled. Feed diagnostics remain in a separate
+panel; they are not the denominator of the chart. Windows outside timetable
+coverage show an error instead of an empty network.
 
 While the tab is visible, the app checks for updates every 30 seconds, including
 when you are on a different page. When the feed changes, it refreshes the results
 while preserving expanded journey cards. If the feed cannot be reached, the last
-available data stays in use and the network page marks it as the last available
-snapshot. Automatic updates and manual refresh can be controlled on that page.
+available data stays in use and the network page warns about stale updates.
+If the timetable scan fails, the previous window remains visible with its
+original timestamps and a warning. Automatic updates and manual refresh can be
+controlled on that page.
 
 Train autocomplete has its own worker. It uses the planner's public core to
 scan connections for the selected service day, rather than suggesting every
@@ -99,6 +110,7 @@ JavaScript modules and workers.
 | [`train-search-worker.js`](train-search-worker.js) | Train suggestions filtered by service day, with headsigns. |
 | [`navigation.js`](navigation.js) | Browser history, cached views and restoration of navigation state. |
 | [`network-status.js`](network-status.js) | Network snapshot chart, feed coverage and freshness details. |
+| [`network-status-worker.js`](network-status-worker.js), [`network-window.js`](network-window.js) | Timetable scans and unique train counts for the next 30 minutes. |
 | [`time.js`](time.js), [`date-time.js`](date-time.js), [`date-time-controls.js`](date-time-controls.js) | Belgian timezone handling, date validation and date/time pickers. |
 | [`i18n.js`](i18n.js) | Interface translations. |
 | [`base.css`](base.css), [`styles.css`](styles.css) | The existing iRail visual style and beta-specific styling. |

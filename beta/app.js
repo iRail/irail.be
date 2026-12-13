@@ -26,6 +26,7 @@ const state = {
   route: null, board: null, train: null, trainSearch: null,
   routeRevision: 0, boardRevision: 0, trainRevision: 0,
   feed: null, feedError: false, checkedAt: 0, watcher: null, refreshing: false, refreshPending: false,
+  network: null, networkClient: null, networkPending: null, networkError: null, networkTimer: null,
   recent: storage.read("irail-beta-recent", []),
 };
 if (!Array.isArray(state.recent)) state.recent = [];
@@ -91,7 +92,7 @@ function setView(view, save = true) {
     button.classList.toggle("is-active", active);
     if (active) button.setAttribute("aria-current", "page"); else button.removeAttribute("aria-current");
   });
-  if (view === "network") renderLive();
+  if (view === "network") { renderLive(); if (state.source) refreshNetwork(); }
   if (save) updateUrl();
 }
 function updateUrl(mode = "push") {
@@ -463,11 +464,27 @@ function renderLive() {
     else parts.push(t("polling"));
   }
   live.dataset.status = kind; $("live-text").textContent = parts.join(" · ");
-  renderNetworkStatus({ feed, kind, t, language: state.language, checkedAt: state.checkedAt });
+  renderNetworkStatus({ feed, kind, t, language: state.language, checkedAt: state.checkedAt,
+    snapshot: state.network, pending: Boolean(state.networkPending), error: state.networkError });
+}
+function refreshNetwork() {
+  if (!state.source || state.networkPending) return state.networkPending;
+  state.networkClient ??= new PlannerClient(new Worker(new URL("./network-status-worker.js", import.meta.url), { type: "module" }));
+  const from = Math.floor(Date.now() / 1000), to = from + 30 * 60;
+  state.networkError = null;
+  state.networkPending = state.networkClient.request("network", { dataUrl: DATA_URL, from, to })
+    .then(result => { state.network = result; })
+    .catch(error => { state.networkError = error.message === "outsideCoverage" ? "outsideCoverage" : "networkFailed"; })
+    .finally(() => { state.networkPending = null; renderLive(); });
+  renderLive();
+  return state.networkPending;
 }
 function startWatching() {
   state.watcher?.stop(); state.watcher = null;
-  if (!state.source || !$("live-toggle").checked || document.hidden || state.feed?.supported === false) return;
+  clearInterval(state.networkTimer);
+  if (!state.source || !$("live-toggle").checked || document.hidden) return;
+  state.networkTimer = setInterval(() => { if (state.view === "network") refreshNetwork(); }, 30000);
+  if (state.feed?.supported === false) return;
   const watcher = state.planner.watchRealtime({ intervalMs: 30000, immediate: false });
   watcher.addEventListener("poll", event => {
     [state.feed] = event.detail; state.feedError = false; state.checkedAt = Date.now(); renderLive();
@@ -484,7 +501,10 @@ async function checkNow() {
     state.checkedAt = Date.now(); state.feedError = false;
     await refreshViews();
   } catch { state.feedError = true; }
-  finally { $("live-now").disabled = false; renderLive(); }
+  finally {
+    if (state.view === "network") await refreshNetwork();
+    $("live-now").disabled = false; renderLive();
+  }
 }
 async function refreshViews() {
   if (state.refreshing) { state.refreshPending = true; return; }
@@ -566,7 +586,7 @@ document.addEventListener("visibilitychange", () => {
   startWatching(); renderLive();
   if (!document.hidden && $("live-toggle").checked) checkNow();
 });
-window.addEventListener("pagehide", () => state.watcher?.stop());
+window.addEventListener("pagehide", () => { state.watcher?.stop(); clearInterval(state.networkTimer); });
 window.addEventListener("pageshow", event => { if (event.persisted) { startWatching(); if ($("live-toggle").checked) checkNow(); } });
 
 async function loadStations() {

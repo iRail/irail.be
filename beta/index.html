@@ -97,9 +97,8 @@
     </section>
     <section id="network-view" class="app-view" aria-label="Network status" hidden>
       <div class="network-heading">
-        <p class="network-eyebrow" data-i18n="networkEyebrow">Belgian rail network</p>
         <h1 data-i18n="network">Network status</h1>
-        <p data-i18n="networkIntro">A snapshot of trips in the SNCB/NMBS real-time feed.</p>
+        <p data-i18n="networkIntro">Trains scheduled to depart a station in the next 30 minutes, with real-time updates applied.</p>
       </div>
       <div id="network-alert" role="status"></div>
       <div id="network-overview"></div>
@@ -113,7 +112,7 @@
         </div>
         <p class="network-feed-message"><span class="live-dot" aria-hidden="true"></span><span id="live-text" role="status" aria-live="polite">Loading the timetable and real-time feed…</span></p>
         <dl id="network-feed-details" class="network-feed-details"></dl>
-        <p class="network-coverage-note" data-i18n="coverageNote">Updates outside the loaded timetable are excluded from the chart. The feed can include past and upcoming trips.</p>
+        <p class="network-coverage-note" data-i18n="coverageNote">The chart combines scheduled connections with real-time updates. These feed totals are diagnostics and cover a different period from the 30-minute overview.</p>
       </section>
     </section>
   </main>

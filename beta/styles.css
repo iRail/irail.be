@@ -29,11 +29,10 @@ button:disabled, input:disabled { cursor: wait; opacity: .6; }
 .network-heading { margin: .5rem 0 1.75rem; }
 .network-heading h1 { margin: .25rem 0; font-size: clamp(1.75rem, 4vw, 2.4rem); letter-spacing: -.04em; }
 .network-heading p { margin: .4rem 0 0; color: var(--muted); }
-.network-heading .network-eyebrow { color: var(--accent); text-transform: uppercase; font-size: .75rem; font-weight: 750; letter-spacing: .12em; }
 .network-card, .network-feed { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: clamp(1rem, 3vw, 2rem); margin-bottom: 1.25rem; }
 .network-card h2, .network-feed h2 { margin: 0; font-size: 1.1rem; }
 .network-breakdown { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: center; gap: clamp(1.5rem, 5vw, 4rem); padding: 2rem 0; }
-.network-donut { position: relative; display: grid; place-items: center; width: 15rem; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(#278554 0 var(--clear-end), #c58a16 var(--clear-end) var(--delayed-end), #c72929 var(--delayed-end) 100%); }
+.network-donut { position: relative; display: grid; place-items: center; width: 15rem; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(#278554 0 var(--clear-end), #c58a16 var(--clear-end) var(--delayed-end), #c72929 var(--delayed-end) var(--canceled-end), #98a2b3 var(--canceled-end) 100%); }
 .network-donut.is-empty { background: var(--line-soft); }
 .network-donut::before { content: ""; position: absolute; inset: 1.5rem; border-radius: 50%; background: var(--panel); }
 .network-donut > div { position: relative; display: grid; text-align: center; max-width: 10.5rem; padding: .5rem; }
@@ -47,6 +46,10 @@ button:disabled, input:disabled { cursor: wait; opacity: .6; }
 .network-clear .network-swatch { background: #278554; }
 .network-delayed .network-swatch { background: #c58a16; }
 .network-canceled .network-swatch { background: #c72929; }
+.network-unknown .network-swatch { background: #98a2b3; }
+.network-window, .network-progress { color: var(--muted); font-size: .85rem; }
+.network-progress:empty { display: none; }
+.network-warning { padding: .75rem; background: #fff8e9; color: #795419; border-radius: 6px; font-size: .85rem; }
 .network-share { grid-column: 3; color: var(--muted); text-align: right; font-size: .8rem; font-variant-numeric: tabular-nums; }
 .network-note, .network-coverage-note { font-size: .85rem; color: var(--muted); line-height: 1.65; }
 .network-note { border-top: 1px solid var(--line-soft); padding-top: 1rem; margin: 0; }
