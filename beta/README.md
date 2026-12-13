@@ -19,6 +19,9 @@ still lives separately in the root of this repository.
 - **Explore a station:** click a journey's station to see an hour of arrivals or
   departures at the time you would be there. Selecting a station or train loads
   its overview immediately.
+- **Check the network:** open **Network status** for a visual breakdown of
+  reported trips, delays and cancellations, along with feed freshness and coverage.
+  The page can be bookmarked at `?view=network`.
 - **Keep your place:** browser Back/Forward restores searches, overview tabs,
   expanded journey cards and scroll position. URLs can be shared or bookmarked.
 
@@ -40,11 +43,17 @@ keeping the interface responsive. Station search, station boards and train runs
 also come from the planner library. There are no calls to the iRail API, no API
 keys to configure, and no application server to run.
 
-The status bar below the red header shows the feed time and a summary of delays
-and cancellations. While the tab is visible, the app checks for updates every
-30 seconds. When the feed changes, it refreshes the results while preserving
-expanded journey cards. If the feed cannot be reached, the last available data
-stays in use and the status bar reports the problem.
+The **Network status** page shows the feed time and a chart of trips with no
+reported delay, delayed trips and canceled trips. It includes only feed updates
+that match the loaded timetable; it is not a punctuality score or a count of all
+trains running now. Delayed means any positive delay at a reported stop, with
+cancellations counted separately. Missing data is shown as unavailable.
+
+While the tab is visible, the app checks for updates every 30 seconds, including
+when you are on a different page. When the feed changes, it refreshes the results
+while preserving expanded journey cards. If the feed cannot be reached, the last
+available data stays in use and the network page marks it as the last available
+snapshot. Automatic updates and manual refresh can be controlled on that page.
 
 Train autocomplete has its own worker. It uses the planner's public core to
 scan connections for the selected service day, rather than suggesting every
@@ -89,6 +98,7 @@ JavaScript modules and workers.
 | [`app.js`](app.js) | Planner client, autocomplete, result rendering and real-time updates. |
 | [`train-search-worker.js`](train-search-worker.js) | Train suggestions filtered by service day, with headsigns. |
 | [`navigation.js`](navigation.js) | Browser history, cached views and restoration of navigation state. |
+| [`network-status.js`](network-status.js) | Network snapshot chart, feed coverage and freshness details. |
 | [`time.js`](time.js), [`date-time.js`](date-time.js), [`date-time-controls.js`](date-time-controls.js) | Belgian timezone handling, date validation and date/time pickers. |
 | [`i18n.js`](i18n.js) | Interface translations. |
 | [`base.css`](base.css), [`styles.css`](styles.css) | The existing iRail visual style and beta-specific styling. |
@@ -105,7 +115,7 @@ npm test
 npm run build
 ```
 
-Unit tests cover date and time handling. Browser interactions and visual layout
+Unit tests cover date and time handling, station match labels and network snapshot counts. Browser interactions and visual layout
 are checked manually using `npm run dev:beta` or a production preview with
 `npm run preview:beta`. Check journey searches, autocomplete, station and train
 navigation, Back/Forward, and mobile layouts in the browser.

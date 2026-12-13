@@ -4,9 +4,11 @@ import { belgianInstant, dateAndTime, journeyKey, serviceDayInstant, stationKey 
 import { dateInputToIso, isoToDateInput } from "./date-time.js";
 import { bindDateTimeControls } from "./date-time-controls.js";
 import { createNavigation } from "./navigation.js";
+import { renderNetworkStatus } from "./network-status.js";
 import { createStationSearch } from "./station-search.js";
 import "./styles.css";
 
+const VIEWS = ["route", "station", "train", "network"];
 const DATA_URL = "https://irail.github.io/iRail-cdn/manifest.jsonld";
 const $ = id => document.getElementById(id);
 const autocompleteClosers = [];
@@ -61,7 +63,7 @@ function translate() {
   $("route-timesel").setAttribute("aria-label", t("searchBy"));
   $("route-swap").title = t("reverseRoute");
   $("route-swap").setAttribute("aria-label", t("reverseRoute"));
-  for (const view of ["route", "station", "train"]) $(`${view}-view`).setAttribute("aria-label", t(view === "route" ? "navRoute" : view));
+  for (const view of VIEWS) $(`${view}-view`).setAttribute("aria-label", t(view === "route" ? "navRoute" : view));
   renderLive();
   renderRecent();
 }
@@ -81,14 +83,15 @@ function showError(host, error) {
 }
 function setView(view, save = true) {
   if (save) navigation.remember();
-  if (!["route", "station", "train"].includes(view)) view = "route";
+  if (!VIEWS.includes(view)) view = "route";
   state.view = view;
-  for (const name of ["route", "station", "train"]) $(`${name}-view`).hidden = name !== view;
+  for (const name of VIEWS) $(`${name}-view`).hidden = name !== view;
   document.querySelectorAll("[data-view]").forEach(button => {
     const active = button.dataset.view === view;
     button.classList.toggle("is-active", active);
     if (active) button.setAttribute("aria-current", "page"); else button.removeAttribute("aria-current");
   });
+  if (view === "network") renderLive();
   if (save) updateUrl();
 }
 function updateUrl(mode = "push") {
@@ -445,21 +448,22 @@ function renderRecent() {
 function renderLive() {
   const feed = state.feed, live = $("live-status"), parts = [];
   let kind = "live";
-  if (!state.source) { kind = "loading"; parts.push(t("loadingLive")); }
+  if (!state.source && state.feedError) { kind = "stale"; parts.push(t("loadFailed")); }
+  else if (!state.source) { kind = "loading"; parts.push(t("loadingLive")); }
   else if (state.feedError) { kind = "stale"; parts.push(t("stale")); }
   else if (feed?.supported === false) { kind = "scheduled"; parts.push(t("scheduled")); }
   else if (!feed?.timestamp) { kind = "stale"; parts.push(t("stale")); }
   else {
-    parts.push(`${t("live")} · ${t("feedAt")} ${clock(feed.timestamp * 1000)}`, `${feed.delayed ?? 0} ${t("delayed")}`, `${feed.canceled ?? 0} ${t("canceledTrips")}`);
+    parts.push(t("live"));
     if (Date.now() - feed.timestamp * 1000 > 300000) { kind = "stale"; parts.push(t("outdated")); }
   }
-  if (state.checkedAt) parts.push(`${t("checked")} ${clock(state.checkedAt)}`);
   if (state.source && feed?.supported !== false) {
     if (!$("live-toggle").checked) { if (kind === "live") kind = "paused"; parts.push(t("paused")); }
     else if (document.hidden) { if (kind === "live") kind = "paused"; parts.push(t("hidden")); }
     else parts.push(t("polling"));
   }
   live.dataset.status = kind; $("live-text").textContent = parts.join(" · ");
+  renderNetworkStatus({ feed, kind, t, language: state.language, checkedAt: state.checkedAt });
 }
 function startWatching() {
   state.watcher?.stop(); state.watcher = null;
@@ -643,7 +647,7 @@ function navigationSnapshot(url) {
     selections["train-id"] = vehicle; values["train-id"] = vehicle.name; setTime("train", query.date);
   }
   return {
-    view: ["route", "station", "train"].includes(url.searchParams.get("view")) ? url.searchParams.get("view") : "route",
+    view: VIEWS.includes(url.searchParams.get("view")) ? url.searchParams.get("view") : "route",
     activeView: state.view, language: state.language, stations: state.stations,
     route: state.route, board: state.board, train: state.train, values, selections,
     timesel: state.route ? (state.route.query.arrivalBefore !== undefined ? "arrival" : "departure") : routeMode(),
@@ -694,6 +698,7 @@ async function init() {
   const lang = new URLSearchParams(location.search).get("lang");
   if (messages[lang]) state.language = lang;
   translate();
+  setView(new URLSearchParams(location.search).get("view"), false);
   bindDateTimeControls();
   for (const prefix of ["route", "station", "train"]) setFormTime(prefix, Date.now());
   for (const id of ["route-from", "route-to", "station-input"]) stationPicker(id);
@@ -720,7 +725,7 @@ async function init() {
     host.innerHTML = `${escape(t("loadFailed"))} <button type="button" class="ghost-button" id="planner-retry">${escape(t("retry"))}</button>`;
     $("planner-retry").addEventListener("click", () => location.reload());
     state.feedError = true;
-    $("live-text").textContent = t("loadFailed"); $("live-status").dataset.status = "stale";
+    renderLive();
   }
 }
 init();

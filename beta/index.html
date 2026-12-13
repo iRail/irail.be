@@ -24,6 +24,7 @@
       <button class="nav-link-button is-active" type="button" data-view="route" data-i18n="navRoute" aria-current="page">Plan route</button>
       <button class="nav-link-button" type="button" data-view="station" data-i18n="station">Station</button>
       <button class="nav-link-button" type="button" data-view="train" data-i18n="train">Train</button>
+      <button class="nav-link-button" type="button" data-view="network" data-i18n="network">Network status</button>
     </nav>
     <label class="language-picker">
       <span class="sr-only" data-i18n="language">Language</span>
@@ -33,15 +34,6 @@
       </select>
     </label>
   </header>
-
-  <div id="live-status" class="live-status" data-status="loading">
-    <span class="live-dot" aria-hidden="true"></span>
-    <span id="live-text" role="status" aria-live="polite">Loading the timetable and real-time feed…</span>
-    <div class="live-controls">
-      <label><input type="checkbox" id="live-toggle" checked> <span data-i18n="automatic">Update automatically</span></label>
-      <button id="live-now" type="button" disabled data-i18n="checkNow">Check now</button>
-    </div>
-  </div>
 
   <main class="app-shell">
     <div id="planner-status" class="alert alert-info" role="status" data-i18n="loading">Loading the timetable…</div>
@@ -102,6 +94,27 @@
       </form>
       <div id="train-alert" role="status"></div>
       <div id="train-results" aria-live="polite"></div>
+    </section>
+    <section id="network-view" class="app-view" aria-label="Network status" hidden>
+      <div class="network-heading">
+        <p class="network-eyebrow" data-i18n="networkEyebrow">Belgian rail network</p>
+        <h1 data-i18n="network">Network status</h1>
+        <p data-i18n="networkIntro">A snapshot of trips in the SNCB/NMBS real-time feed.</p>
+      </div>
+      <div id="network-alert" role="status"></div>
+      <div id="network-overview"></div>
+      <section id="live-status" class="network-feed" data-status="loading" aria-labelledby="feed-heading">
+        <div class="network-feed-heading">
+          <h2 id="feed-heading" data-i18n="feedHealth">Data freshness</h2>
+          <div class="live-controls">
+            <label><input type="checkbox" id="live-toggle" checked> <span data-i18n="automatic">Update automatically</span></label>
+            <button id="live-now" type="button" disabled data-i18n="checkNow">Check now</button>
+          </div>
+        </div>
+        <p class="network-feed-message"><span class="live-dot" aria-hidden="true"></span><span id="live-text" role="status" aria-live="polite">Loading the timetable and real-time feed…</span></p>
+        <dl id="network-feed-details" class="network-feed-details"></dl>
+        <p class="network-coverage-note" data-i18n="coverageNote">Updates outside the loaded timetable are excluded from the chart. The feed can include past and upcoming trips.</p>
+      </section>
     </section>
   </main>
 
