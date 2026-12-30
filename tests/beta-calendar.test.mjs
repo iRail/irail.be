@@ -4,6 +4,7 @@ import { createCalendar } from "../beta/calendar.js";
 
 const journey = {
   id: "8892007-8813003", title: "Ghent → Brussels", location: "Ghent", details: "First train\nSecond train",
+  url: "https://irail.be/beta/?view=route&date=2026-07-09&time=23%3A30",
   start: Date.parse("2026-07-09T21:30:00Z"), end: Date.parse("2026-07-09T22:05:00Z"),
 };
 const uid = calendar => /^UID:.*$/m.exec(calendar)[0];
@@ -19,6 +20,11 @@ test("special characters and line breaks are escaped in calendar text", () => {
   const calendar = createCalendar({ ...journey, title: "A, B; C\\D" });
   assert.ok(calendar.includes("\r\nSUMMARY:A\\, B\\; C\\\\D\r\n"));
   assert.ok(calendar.includes("\r\nDESCRIPTION:First train\\nSecond train\r\n"));
+});
+
+test("calendar events link to the journey without escaping the URL", () => {
+  const url = "https://irail.be/beta/?from=a,b;c";
+  assert.ok(createCalendar({ ...journey, url }).includes(`\r\nURL:${url}\r\n`));
 });
 
 test("long calendar lines are folded at 75 bytes without losing text", () => {

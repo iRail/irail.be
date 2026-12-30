@@ -20,7 +20,7 @@ function fold(line) {
   return result;
 }
 
-export function createCalendar({ id, start, end, title, location, details }, now = Date.now()) {
+export function createCalendar({ id, start, end, title, location, details, url }, now = Date.now()) {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -34,6 +34,8 @@ export function createCalendar({ id, start, end, title, location, details }, now
     `SUMMARY:${text(title)}`,
     `LOCATION:${text(location)}`,
     `DESCRIPTION:${text(details)}`,
+    // A URL is not iCalendar text, so its characters are not escaped.
+    `URL:${url}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ].map(line => `${fold(line)}\r\n`).join("");
