@@ -6,6 +6,7 @@ import { bindDateTimeControls } from "./date-time-controls.js";
 import { createNavigation } from "./navigation.js";
 import { renderNetworkStatus } from "./network-status.js";
 import { createStationSearch } from "./station-search.js";
+import { createCalendar } from "./calendar.js";
 import "./styles.css";
 
 const VIEWS = ["route", "station", "train", "network"];
@@ -265,18 +266,59 @@ function stopRow(leg, end) {
     <span class="planner-platform">${platform(board ? leg.boardPlatform : leg.alightPlatform)}</span>
   </div>`;
 }
+const headsignOf = leg => leg.headsigns?.[state.language] || leg.headsigns?.fr || leg.headsign;
+const transferCount = journey => journey.transfers ? `${journey.transfers} ${t(journey.transfers === 1 ? "transfer" : "transfers")}` : t("direct");
 function timeline(journey) {
   return journey.legs.map((leg, index) => {
     const next = journey.legs[index + 1];
     if (leg.kind === "walk") return `<div class="planner-switch">${escape(t("walk"))} · ${Math.round(leg.distanceMeters)} m · ${duration(leg.alightTime - leg.boardTime)}</div>`;
     const date = serviceDayInstant(leg.serviceDate) ?? new Date(leg.boardTime * 1000);
     const highlight = { from: stationAt(leg.boardStop).id, to: stationAt(leg.alightStop).id };
-    const headsign = leg.headsigns?.[state.language] || leg.headsigns?.fr || leg.headsign;
+    const headsign = headsignOf(leg);
     return `${stopRow(leg, "board")}
       <div class="planner-train">${trainButton(leg.vehicle, date, highlight)} ${headsign ? ` → ${escape(headsign)}` : ""} ${canceled(leg.canceled)}</div>
       ${stopRow(leg, "alight")}
       ${next?.kind === "ride" ? `<div class="planner-switch">${duration(next.boardTime - leg.alightTime)} · ${escape(t("transfer"))}</div>` : ""}`;
   }).join("");
+}
+// Describe the scheduled journey as plain text for calendar apps.
+function calendarDetails(journey, start, end, url) {
+  const departure = leg => leg.boardTime - (leg.boardDelay || 0), arrival = leg => leg.alightTime - (leg.alightDelay || 0);
+  const stop = (time, stopIdx, track) => `${clock(time * 1000)} ${stationAt(stopIdx).name}${track ? ` · ${t("platform")} ${track}` : ""}`;
+  const legs = journey.legs.flatMap((leg, index) => {
+    if (leg.kind === "walk") return [`${t("walk")} · ${Math.round(leg.distanceMeters)} m · ${duration(leg.alightTime - leg.boardTime)}`];
+    const next = journey.legs[index + 1], headsign = headsignOf(leg);
+    const ride = [
+      `${leg.vehicle.name}${headsign ? ` → ${headsign}` : ""}`,
+      stop(departure(leg), leg.boardStop, leg.boardPlatform),
+      stop(arrival(leg), leg.alightStop, leg.alightPlatform),
+    ].join("\n");
+    return next?.kind === "ride" ? [ride, `${duration(departure(next) - arrival(leg))} · ${t("transfer")}`] : [ride];
+  });
+  return [`${duration((end - start) / 1000)} · ${transferCount(journey)}`, ...legs, `${t("checkRealtime")}\n${url}`].join("\n\n");
+}
+function downloadCalendar(key) {
+  const { from, to, result } = state.route;
+  const journey = result.options.find(option => journeyKey(option) === key);
+  if (!journey) return;
+  const rides = journey.legs.filter(leg => leg.kind === "ride");
+  const name = station => state.stations.get(stationKey(station.id))?.name ?? station.name;
+  // A downloaded file does not follow real-time updates, so use the scheduled times.
+  const start = (journey.departure - (rides[0]?.boardDelay || 0)) * 1000;
+  const end = (journey.arrival - (rides.at(-1)?.alightDelay || 0)) * 1000;
+  const { date, time } = dateAndTime(start);
+  const params = new URLSearchParams({ view: "route", lang: state.language, from: from.id, to: to.id, date, time, timesel: "departure" });
+  const url = new URL(`?${params}`, location.href).href;
+  const calendar = createCalendar({
+    id: `${stationKey(from.id)}-${stationKey(to.id)}`, start, end,
+    title: `${name(from)} → ${name(to)}`, location: name(from), url,
+    details: calendarDetails(journey, start, end, url),
+  });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([calendar], { type: "text/calendar;charset=utf-8" }));
+  link.download = `irail-${date}.ics`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 function renderRoutes(run, openKeys) {
   if (state.route !== run || !run.result) return;
@@ -298,9 +340,9 @@ function renderRoutes(run, openKeys) {
       return `<article class="result-card${open ? " is-open" : ""}${journey.canceled ? " is-canceled" : ""}" data-key="${escape(key)}">
         <button class="connection-summary" type="button" data-toggle-panel aria-expanded="${open}">
           <span class="connection-info"><span class="connection-times"><span class="connection-time">${timeHtml((journey.departure - boardDelay) * 1000, boardDelay)}</span><span aria-hidden="true">→</span><span class="connection-time">${timeHtml((journey.arrival - alightDelay) * 1000, alightDelay)}</span></span>
-            <span class="connection-meta"><span>${duration(journey.arrival - journey.departure)}</span><span>${journey.transfers ? `${journey.transfers} ${escape(t(journey.transfers === 1 ? "transfer" : "transfers"))}` : escape(t("direct"))}</span>${dateNote ? `<span>${dateNote}</span>` : ""}${canceled(journey.canceled)}</span></span>
+            <span class="connection-meta"><span>${duration(journey.arrival - journey.departure)}</span><span>${escape(transferCount(journey))}</span>${dateNote ? `<span>${dateNote}</span>` : ""}${canceled(journey.canceled)}</span></span>
           <span class="summary-right">${platform(first?.boardPlatform)}<svg class="summary-chevron" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        </button><div class="connection-body"><div class="timeline">${timeline(journey)}</div></div>
+        </button><div class="connection-body"><div class="timeline">${timeline(journey)}</div>${journey.canceled ? "" : `<button type="button" class="secondary-button" data-calendar>${escape(t("addToCalendar"))}</button>`}</div>
       </article>`;
     }).join("")}</div><aside class="result-actions"><button type="button" class="secondary-button" data-route-shift="earlier">${escape(t("earlier"))}</button><button type="button" class="secondary-button" data-route-shift="later">${escape(t("later"))}</button></aside></div>`;
 }
@@ -539,6 +581,7 @@ document.addEventListener("click", event => {
     const card = button.closest(".result-card"); card.classList.toggle("is-open");
     button.setAttribute("aria-expanded", String(card.classList.contains("is-open")));
   }
+  if (button.hasAttribute("data-calendar")) downloadCalendar(button.closest(".result-card").dataset.key);
   if (button.dataset.station) openStation(JSON.parse(button.dataset.station));
   if (button.dataset.train) openTrain(JSON.parse(button.dataset.train));
   if (button.dataset.boardType) {

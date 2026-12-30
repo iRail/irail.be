@@ -111,6 +111,7 @@ JavaScript modules and workers.
 | [`navigation.js`](navigation.js) | Browser history, cached views and restoration of navigation state. |
 | [`network-status.js`](network-status.js) | Network snapshot chart, feed coverage and freshness details. |
 | [`network-status-worker.js`](network-status-worker.js), [`network-window.js`](network-window.js) | Timetable scans and unique train counts for the next 30 minutes. |
+| [`calendar.js`](calendar.js) | Calendar file (`.ics`) for a journey. |
 | [`time.js`](time.js), [`date-time.js`](date-time.js), [`date-time-controls.js`](date-time-controls.js) | Belgian timezone handling, date validation and date/time pickers. |
 | [`i18n.js`](i18n.js) | Interface translations. |
 | [`base.css`](base.css), [`styles.css`](styles.css) | The existing iRail visual style and beta-specific styling. |

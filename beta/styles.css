@@ -68,6 +68,7 @@ button:disabled, input:disabled { cursor: wait; opacity: .6; }
 .result-actions { flex-basis: 160px; }
 .connection-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .connection-info { min-width: 0; }
+.connection-body .secondary-button { margin-top: .9rem; }
 .summary-right { flex-wrap: nowrap; justify-content: flex-end; }
 .summary-right .badge { flex: 0 0 auto; }
 .badge, .planner-platform { white-space: nowrap; }
